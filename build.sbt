@@ -7,7 +7,8 @@ lazy val root = project
   .in(file("."))
   .settings(
     name := "crypto-notify",
-    libraryDependencies ++= Dependencies.allDependencies
+    libraryDependencies ++= Dependencies.allDependencies,
+    dependencyOverrides ++= Dependencies.securityOverrides
   )
 
 scalacOptions ++= Seq("-Xmax-inlines", "50")
