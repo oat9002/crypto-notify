@@ -1,1 +1,1 @@
-version := "1.69.0-SNAPSHOT"
+version := "1.69.0"
