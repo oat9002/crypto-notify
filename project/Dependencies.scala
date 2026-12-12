@@ -53,7 +53,9 @@ object Dependencies {
   lazy val testDependencies: Seq[ModuleID] = Seq(
     "org.scalatest" %% "scalatest" % scalaTest % "test",
     "org.scalatest" %% "scalatest-shouldmatchers" % scalaTest % "test",
-    "org.apache.pekko" %% "pekko-actor-testkit-typed" % pekko % "test" cross CrossVersion.for3Use2_13
+    "org.apache.pekko" %% "pekko-actor-testkit-typed" % pekko % "test" cross CrossVersion.for3Use2_13,
+    "org.apache.pekko" %% "pekko-stream-testkit" % pekko % "test" cross CrossVersion.for3Use2_13,
+    "org.apache.pekko" %% "pekko-http-testkit" % pekkoHttp % "test" cross CrossVersion.for3Use2_13
   )
 
   private val nettyModules = Seq(

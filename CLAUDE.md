@@ -16,6 +16,7 @@ sbt test
 sbt "testOnly models.binance.CoinSpec"            # single spec
 sbt "testOnly *CoinSpec -- -z \"no name\""         # single test by name substring
 sbt scalafmtAll                                    # format (scalafmt 3, maxColumn 100)
+sbt clean coverage test coverageReport             # scoverage report in target/scala-*/scoverage-report
 sbt stage && target/universal/stage/bin/crypto-notify   # run the packaged app
 sbt "Docker / stage"                               # generate Dockerfile in target/docker/stage
 ```

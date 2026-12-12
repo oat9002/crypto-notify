@@ -1,11 +1,7 @@
 import commons.Util.*
 import commons.Constant.EncryptionAlgorithm
-import models.configuration.AppConfig
-import models.terra.QueryResult
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
-
-import scala.util.Success
 
 class UtilsSpec extends AnyWordSpec with Matchers {
   "Utils" when {
@@ -54,59 +50,4 @@ class UtilsSpec extends AnyWordSpec with Matchers {
       }
     }
   }
-
-//  describe("JsonUtils") {
-//    describe("JsonSerialized") {
-//      it("should serialize correctly") {
-//        val config = AppConfig(5000)
-//        val result = config.toJson
-//
-//        result shouldBe "{\"port\":5000}"
-//      }
-//
-//      describe("JsonDeserialize") {
-//        it("should deserialize correctly") {
-//          val config = "{\"port\":5000}"
-//          val result = config.toObject[AppConfig] match {
-//            case Success(value) => value
-//            case _              => AppConfig
-//          }
-//
-//          result shouldBe AppConfig(5000)
-//        }
-//
-//        it("should deserialize array of objects correctly") {
-//          val configList = "[{\"port\":5000},{\"port\":6000}]"
-//          val result = configList.toObject[Array[AppConfig]] match {
-//            case Success(value) => value
-//            case _              => Array(AppConfig, AppConfig)
-//          }
-//
-//          result.head shouldBe AppConfig(5000)
-//          result(1) shouldBe AppConfig(6000)
-//        }
-//
-//        it("should deserialize List of objects correctly") {
-//          val configList = "[{\"port\":5000},{\"port\":6000}]"
-//          val result = configList.toObject[List[AppConfig]] match {
-//            case Success(value) => value
-//            case _              => List(AppConfig, AppConfig)
-//          }
-//
-//          result.head shouldBe AppConfig(5000)
-//          result(1) shouldBe AppConfig(6000)
-//        }
-//
-//        it("should deserialize generic of objects correctly") {
-//          val configList = "{\"query_result\":{\"port\":5000}}"
-//          val result = configList.toObject[QueryResult[AppConfig]] match {
-//            case Success(value) => value
-//            case _              => QueryResult[AppConfig](AppConfig(0))
-//          }
-//
-//          result.queryResult shouldBe AppConfig(5000)
-//        }
-//      }
-//    }
-//  }
 }
