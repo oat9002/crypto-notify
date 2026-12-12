@@ -15,7 +15,6 @@ class BitcoinServiceSpec extends ServiceSpec {
   private def utxo(txid: String, status: String, value: Long) =
     s"""{"txid": "$txid", "vout": 0, "status": $status, "value": $value}"""
 
-  /** A BitcoinService whose HTTP client answers each address's /utxo URL with the given JSON. */
   private def bitcoinService(
       responses: Map[String, String],
       notifications: RecordingNotificationService = RecordingNotificationService()

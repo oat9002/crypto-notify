@@ -11,7 +11,6 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import scala.concurrent.Future
 import scala.jdk.CollectionConverters.*
 
-/** A GET request the stub HTTP client received. */
 final case class Request(url: String, headers: Map[String, String]) {
   def query: Map[String, String] =
     url
@@ -83,7 +82,6 @@ object TestConfiguration {
   }
 }
 
-/** Builds a Logger that reports to the given RecordingNotificationService. */
 object TestLogger {
   def apply(notifications: RecordingNotificationService): Logger =
     Logger(using notifications)

@@ -10,7 +10,6 @@ import org.scalatest.wordspec.AnyWordSpec
 
 import scala.concurrent.ExecutionContext
 
-/** Base for specs of services that need an actor system and execution context in scope. */
 abstract class ServiceSpec
     extends AnyWordSpec
     with Matchers

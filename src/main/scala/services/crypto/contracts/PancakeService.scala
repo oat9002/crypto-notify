@@ -90,7 +90,7 @@ class PancakeServiceImpl(using
       } match {
         case Success(value) => Some(value)
         case Failure(exception) =>
-          logger.equals("cannot get cake from veCakePool", exception)
+          logger.error("cannot get cake from veCakePool", exception)
           None
       }
     }

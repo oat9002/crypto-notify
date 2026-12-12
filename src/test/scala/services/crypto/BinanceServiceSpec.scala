@@ -24,7 +24,6 @@ class BinanceServiceSpec extends ServiceSpec {
   private val savingPath = "/sapi/v1/simple-earn/flexible/position"
   private val accountPath = "/sapi/v1/capital/config/getall"
 
-  /** A BinanceService whose HTTP client answers by URL path. Unlisted paths fail. */
   private def binanceService(
       responses: Map[String, Either[String, String]],
       notifications: RecordingNotificationService = RecordingNotificationService()
@@ -41,7 +40,6 @@ class BinanceServiceSpec extends ServiceSpec {
     (BinanceServiceImpl(), http)
   }
 
-  /** Checks that a request is signed the way Binance's SIGNED endpoints expect. */
   private def assertSigned(request: Request) = {
     val query = request.url.split('?')(1)
     val signedPart = query.substring(0, query.indexOf("&signature="))
