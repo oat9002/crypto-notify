@@ -1,6 +1,6 @@
 package commons
 
-import com.typesafe.config.{Config, ConfigFactory}
+import com.typesafe.config.{Config, ConfigException, ConfigFactory}
 import models.configuration.*
 
 import scala.util.{Success, Try}
@@ -18,30 +18,33 @@ trait Configuration {
 }
 
 class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configuration {
+  // An environment variable set to "" still overrides the setting, so treat blank as missing:
+  // required settings fail, and optional sections stay off.
+  private def nonBlank(path: String): String = {
+    val value = conf.getString(path)
+    if (value.trim.isEmpty) throw ConfigException.BadValue(path, "must not be blank")
+    value
+  }
+
   private val appSection = conf.getConfig("app")
-  private val satangSection = conf.getConfig("satang")
   private val pekkoSection = conf.getConfig("pekko")
-  private val etherScanSection = conf.getConfig("etherScan")
   private val mackerelSection = conf.getConfig("mackerel")
-  private val binanceSection = conf.getConfig("binance")
-  private val terraSection = conf.getConfig("terra")
-  private val telegramSection = conf.getConfig("telegram")
   private val bitcoinSection = conf.getConfig("bitcoin")
   lazy val appConfig: AppConfig = AppConfig(
     appSection.getInt("port"),
     if (appSection.getString("mode") == "production") Mode.production else Mode.development,
     appSection.getBoolean("useScheduler"),
-    appSection.getString("apiKey")
+    nonBlank("app.apiKey")
   )
   lazy val satangConfig: SatangConfig = SatangConfig(
-    satangSection.getString("apiKey"),
-    satangSection.getString("apiSecret"),
-    satangSection.getString("userId")
+    nonBlank("satang.apiKey"),
+    nonBlank("satang.apiSecret"),
+    nonBlank("satang.userId")
   )
   lazy val etherScanConfig: Option[EtherScanConfig] = Try(
     EtherScanConfig(
-      etherScanSection.getString("apiKey"),
-      etherScanSection.getString("address")
+      nonBlank("etherScan.apiKey"),
+      nonBlank("etherScan.address")
     )
   ) match {
     case Success(v) => Some(v)
@@ -72,11 +75,11 @@ class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configu
           ),
           "Notify" -> Schedule(
             notify.getString("description"),
-            notify.getString("expression")
+            nonBlank("pekko.quartz.schedules.Notify.expression")
           ),
           "HealthCheck" -> Schedule(
             healthCheck.getString("description"),
-            healthCheck.getString("expression")
+            nonBlank("pekko.quartz.schedules.HealthCheck.expression")
           )
         )
       }
@@ -85,8 +88,8 @@ class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configu
   lazy val mackerelConfig: Option[MackerelConfig] = Try(
     MackerelConfig(
       mackerelSection.getBoolean("enabled"),
-      mackerelSection.getString("apiKey"),
-      mackerelSection.getString("serviceName")
+      nonBlank("mackerel.apiKey"),
+      nonBlank("mackerel.serviceName")
     )
   ) match {
     case Success(v) => Some(v)
@@ -94,8 +97,8 @@ class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configu
   }
   lazy val binanceConfig: Option[BinanceConfig] = Try(
     BinanceConfig(
-      binanceSection.getString("apiKey"),
-      binanceSection.getString("secretKey")
+      nonBlank("binance.apiKey"),
+      nonBlank("binance.secretKey")
     )
   ) match {
     case Success(v) => Some(v)
@@ -103,7 +106,7 @@ class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configu
   }
   lazy val terraConfig: Option[TerraConfig] = Try(
     TerraConfig(
-      terraSection.getString("address")
+      nonBlank("terra.address")
     )
   ) match {
     case Success(v) => Some(v)
@@ -111,15 +114,25 @@ class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configu
   }
   lazy val telegramConfig: Option[TelegramConfig] = Try(
     TelegramConfig(
-      telegramSection.getString("botToken"),
-      telegramSection.getString("chatId")
+      nonBlank("telegram.botToken"),
+      nonBlank("telegram.chatId")
     )
   ) match {
     case Success(v) => Some(v)
     case _          => None
   }
   lazy val bitcoinConfig: Option[BitcoinConfig] = Try(
-    BitcoinConfig(bitcoinSection.getString("addresses").split(",").map(_.trim).toList)
+    BitcoinConfig(
+      bitcoinSection
+        .getString("addresses")
+        .split(",")
+        .map(_.trim)
+        .filter(_.nonEmpty)
+        .toList match {
+        case Nil       => throw ConfigException.BadValue("bitcoin.addresses", "has no addresses")
+        case addresses => addresses
+      }
+    )
   ) match {
     case Success(v) => Some(v)
     case _          => None

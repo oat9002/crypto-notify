@@ -57,6 +57,23 @@ class SchedulerSpec extends ServiceSpec {
       probe.expectMessage("notify")
     }
 
+    "keep handling tasks after a processor throws instead of returning a Future" in {
+      val probe = testKit.createTestProbe[String]()
+      val throwing: NotifyProcessor = () => {
+        probe.ref ! "notify"
+        throw IllegalStateException("satang.apiKey must not be blank")
+      }
+      val scheduler = testKit.spawn(Scheduler(throwing, processors(probe)._2))
+
+      scheduler ! NotifyTask
+      scheduler ! HealthCheckTask
+      scheduler ! NotifyTask
+
+      probe.expectMessage("notify")
+      probe.expectMessage("healthCheck")
+      probe.expectMessage("notify")
+    }
+
     "ignore commands it doesn't know and keep running" in {
       val probe = testKit.createTestProbe[String]()
       val scheduler = spawnScheduler(probe)

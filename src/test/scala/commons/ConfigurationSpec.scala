@@ -123,7 +123,87 @@ class ConfigurationSpec extends AnyWordSpec with Matchers {
     }
   }
 
+  "An optional variable set to an empty or blank string" should {
+    val configuration = withEnv(
+      required ++ Map(
+        "CRYPTO_NOTIFY_TELEGRAM_BOT_TOKEN" -> "",
+        "CRYPTO_NOTIFY_TELEGRAM_CHAT_ID" -> "",
+        "CRYPTO_NOTIFY_ETHERSCAN_API_KEY" -> "",
+        "CRYPTO_NOTIFY_BSC_ADDRESS" -> " ",
+        "CRYPTO_NOTIFY_BINANCE_API_KEY" -> "",
+        "CRYPTO_NOTIFY_BINANCE_SECRET_KEY" -> "",
+        "CRYPTO_NOTIFY_TERRA_ADDRESS" -> "",
+        "CRYPTO_NOTIFY_BITCOIN_ADDRESSES" -> "",
+        "CRYPTO_NOTIFY_MACKEREL_API_KEY" -> ""
+      )
+    )
+
+    "leave its source off, as if it weren't set" in {
+      configuration.telegramConfig shouldBe None
+      configuration.etherScanConfig shouldBe None
+      configuration.binanceConfig shouldBe None
+      configuration.terraConfig shouldBe None
+      configuration.bitcoinConfig shouldBe None
+      configuration.mackerelConfig shouldBe None
+    }
+
+    "leave a section off when only one of its settings is blank" in {
+      withEnv(
+        required ++ Map(
+          "CRYPTO_NOTIFY_TELEGRAM_BOT_TOKEN" -> "bot-token",
+          "CRYPTO_NOTIFY_TELEGRAM_CHAT_ID" -> ""
+        )
+      ).telegramConfig shouldBe None
+    }
+
+    "turn Mackerel off when the service name is blank" in {
+      withEnv(
+        required ++ Map(
+          "CRYPTO_NOTIFY_MACKEREL_API_KEY" -> "key",
+          "CRYPTO_NOTIFY_MACKEREL_SERVICE_NAME" -> ""
+        )
+      ).mackerelConfig shouldBe None
+    }
+  }
+
+  "The Bitcoin address list" should {
+    "skip empty entries" in {
+      withEnv(
+        required + ("CRYPTO_NOTIFY_BITCOIN_ADDRESSES" -> "bc1abc,, ,bc1def,")
+      ).bitcoinConfig shouldBe
+        Some(BitcoinConfig(List("bc1abc", "bc1def")))
+    }
+
+    "be off when it has only separators" in {
+      withEnv(required + ("CRYPTO_NOTIFY_BITCOIN_ADDRESSES" -> " , ,")).bitcoinConfig shouldBe None
+    }
+  }
+
   "A required setting" should {
+    "fail, naming the setting, when the app API key is blank" in {
+      val error = the[ConfigException.BadValue] thrownBy
+        withEnv(required + ("CRYPTO_NOTIFY_API_KEY" -> "")).appConfig
+
+      error.getMessage should include("app.apiKey")
+    }
+
+    "fail when a Satang setting is blank" in {
+      for (
+        key <- List(
+          "CRYPTO_NOTIFY_SATANG_API_KEY",
+          "CRYPTO_NOTIFY_SATANG_API_SECRET",
+          "CRYPTO_NOTIFY_SATANG_API_USER_ID"
+        )
+      ) {
+        a[ConfigException.BadValue] should be thrownBy withEnv(required + (key -> " ")).satangConfig
+      }
+    }
+
+    "fail when a cron override is blank" in {
+      a[ConfigException.BadValue] should be thrownBy
+        withEnv(required + ("CRYPTO_NOTIFY_NOTIFY_CRON" -> "")).pekkoConfig
+    }
+
     "fail when the port is missing" in {
       a[ConfigException.Missing] should be thrownBy withEnv(
         required - "CRYPTO_NOTIFY_PORT"

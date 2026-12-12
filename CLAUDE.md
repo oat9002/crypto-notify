@@ -30,7 +30,7 @@ sbt "Docker / stage"                               # generate Dockerfile in targ
 Everything comes from `src/main/resources/application.conf`, populated by `CRYPTO_NOTIFY_*` env vars (see `.env.sample`). An optional, git-ignored `src/main/resources/application.local.conf` takes precedence over it (`ConfigurationImpl`).
 
 - **Required:** `app.port`, `app.apiKey`, and `satang.{apiKey,apiSecret,userId}`. In `Configuration.scala` these are plain `getString`/`getInt` calls inside `lazy val`s, so a missing value throws when it is first read: `app.*` at startup, `satang.*` on the first notify run.
-- **Blank values count as set.** An optional variable set to an empty string turns its section on with an empty value (e.g. `CRYPTO_NOTIFY_BITCOIN_ADDRESSES=""` gives one empty address).
+- **Blank values count as missing.** `ConfigurationImpl.nonBlank` treats an empty or whitespace-only value as not set: a blank required setting throws `ConfigException.BadValue` naming it, and a blank optional setting leaves its section `None`. Empty entries in `CRYPTO_NOTIFY_BITCOIN_ADDRESSES` are skipped.
 - **Optional:** every other section (telegram, binance, etherScan, terra, bitcoin, mackerel) is wrapped in `Try` and exposed as an `Option[...Config]`. A missing optional section silently disables that source.
 - **Cron expressions** live under `pekko.quartz.schedules`. Only `Notify` and `HealthCheck` are scheduled. The others exist only as named schedules in `SchedulerName`.
 
@@ -38,11 +38,11 @@ Everything comes from `src/main/resources/application.conf`, populated by `CRYPT
 
 **Wiring.** The app uses Scala 3 `given`/`using` throughout, not a DI framework (a `macWire` version is defined in `Dependencies.scala` but the library isn't a dependency). `di/DependencySetup.scala` builds every service as a `given`, and constructors take their dependencies as `using` parameters. To add a service, create a `trait` plus `Impl`, add a `given` in `DependencySetup`, and request it with `using` wherever it's needed.
 
-**Startup (`Boot.scala`).** There are two actor systems: `ActorSystem[Nothing]` for HTTP and services, and `ActorSystem[Command]` whose guardian is `actors.Scheduler`. When `app.useScheduler` is true, `ExecutorProcessorImpl` registers Quartz jobs that send `NotifyTask` / `HealthCheckTask` messages to the Scheduler actor, which calls the matching processor. The health-check job is scheduled only when `mackerel.enabled` is true.
+**Startup (`Boot.scala`).** There are two actor systems: `ActorSystem[Nothing]` for HTTP and services, and `ActorSystem[Command]` whose guardian is `actors.Scheduler`. The scheduler catches exceptions a processor throws before returning its `Future`, since one escaping `onMessage` would stop the actor and every later scheduled task. When `app.useScheduler` is true, `ExecutorProcessorImpl` registers Quartz jobs that send `NotifyTask` / `HealthCheckTask` messages to the Scheduler actor, which calls the matching processor. The health-check job is scheduled only when `mackerel.enabled` is true.
 
 **Request flow.** `controllers` (pekko-http routes) → `processors` (`run(): Future[Boolean]`) → `services`.
 - `GET /` and `GET /healthCheck` are unauthenticated.
-- `GET /notify` requires an `apiKey` header that matches `app.apiKey`, and has a 3-minute timeout. It runs the same `NotifyProcessor` as the cron job.
+- `GET /notify` requires a non-empty `apiKey` header that matches `app.apiKey`, and has a 3-minute timeout. It runs the same `NotifyProcessor` as the cron job.
 
 **Balance aggregation (`services/user/UserService.scala`).** This is where the core logic lives. It starts all source calls in parallel, merges balances by lowercase symbol, and prices each symbol in THB using this fallback chain:
 1. Satang `<sym>_thb`
