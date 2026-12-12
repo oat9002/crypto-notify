@@ -57,7 +57,7 @@ class NotifyProcessorSpec extends ServiceSpec {
   }
 
   "run" should {
-    "ask for the balance with the configured Satang user, Terra and Bitcoin addresses" in {
+    "ask for the balance with the configured Satang user, BSC, Terra and Bitcoin addresses" in {
       val userService = StubUserService(Future.successful(Some("balance")))
 
       processor(userService, RecordingNotificationService()).run().futureValue
@@ -65,7 +65,7 @@ class NotifyProcessorSpec extends ServiceSpec {
       userService.lastRequest.get shouldBe Some(
         BalanceRequest(
           "user-42",
-          None,
+          Some("0xabc"),
           Some("terra1abc"),
           Some(List("bc1abc", "bc1def")),
           MessageProvider.Telegram
@@ -73,21 +73,15 @@ class NotifyProcessorSpec extends ServiceSpec {
       )
     }
 
-    "not pass the BSC address, even when EtherScan is configured" in {
-      val userService = StubUserService(Future.successful(Some("balance")))
-
-      processor(userService, RecordingNotificationService()).run().futureValue
-
-      userService.lastRequest.get.flatMap(_.bscAddress) shouldBe None
-    }
-
-    "pass no Terra or Bitcoin address when they aren't configured" in {
+    "pass no BSC, Terra or Bitcoin address when they aren't configured" in {
       val userService = StubUserService(Future.successful(Some("balance")))
 
       processor(userService, RecordingNotificationService(), TestConfiguration()).run().futureValue
 
-      userService.lastRequest.get.map(r => (r.terraAddress, r.bitcoinAddress)) shouldBe
-        Some((None, None))
+      userService.lastRequest.get.map(r =>
+        (r.bscAddress, r.terraAddress, r.bitcoinAddress)
+      ) shouldBe
+        Some((None, None, None))
     }
 
     "send the balance message and return true when it is delivered" in {
