@@ -18,7 +18,7 @@ sbt "testOnly *CoinSpec -- -z \"no name\""         # single test by name substri
 sbt scalafmtAll                                    # format (scalafmt 3, maxColumn 100)
 sbt clean coverage test coverageReport             # coverage; fails under the floor in build.sbt (CI runs this)
 sbt stage && target/universal/stage/bin/crypto-notify   # run the packaged app
-scripts/smoke-test.sh                              # stage, boot with dummy keys, check the HTTP routes
+scripts/smoke-test.sh                              # stage, boot with dummy keys, check the HTTP routes (CI runs this)
 sbt "Docker / stage"                               # generate Dockerfile in target/docker/stage
 ```
 

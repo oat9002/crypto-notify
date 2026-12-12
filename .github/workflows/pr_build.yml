@@ -80,3 +80,25 @@ jobs:
     - uses: sbt/setup-sbt@v1
     - name: Test with coverage floor
       run: sbt clean coverage test coverageReport
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - name: Set up JDK
+      uses: actions/setup-java@v5
+      with:
+        distribution: 'zulu'
+        java-version: '25'
+        cache: sbt
+    - uses: sbt/setup-sbt@v1
+    - name: Smoke test the packaged app
+      # Boots bin/crypto-notify with dummy keys and checks the HTTP routes. Sends nothing.
+      run: scripts/smoke-test.sh
+    - name: Upload app log
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: smoke-test-log
+        path: target/smoke-test.log
