@@ -3,13 +3,12 @@ package commons
 import org.apache.pekko.actor.typed.ActorSystem
 import io.circe.*
 import sttp.*
-import sttp.capabilities.pekko.PekkoStreams
 import sttp.client3.*
 import sttp.client3.circe.asJson
 import sttp.client3.pekkohttp.PekkoHttpBackend
 import sttp.model.StatusCode
 
-import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.{DurationInt, FiniteDuration}
 import scala.concurrent.{ExecutionContext, Future}
 
 trait HttpClient {
@@ -33,12 +32,15 @@ trait HttpClient {
   ): Future[Either[String, Res]]
 }
 
-class HttpClientImpl(using
+class HttpClientImpl(
+    backendOverride: Option[SttpBackend[Future, Any]] = None,
+    retryDelay: FiniteDuration = 1.second
+)(using
     system: ActorSystem[Nothing],
     ec: ExecutionContext
 ) extends HttpClient {
-  val backend: SttpBackend[Future, PekkoStreams & capabilities.WebSockets] =
-    PekkoHttpBackend.usingActorSystem(system.classicSystem)
+  val backend: SttpBackend[Future, Any] =
+    backendOverride.getOrElse(PekkoHttpBackend.usingActorSystem(system.classicSystem))
   override def get[Res](url: String, header: Map[String, String])(using
       decoder: Decoder[Res]
   ): Future[Either[String, Res]] = {
@@ -52,12 +54,7 @@ class HttpClientImpl(using
         .send(backend)
     )
 
-    response.map { x =>
-      x.body match {
-        case Left(error)     => Left(error.getMessage)
-        case Right(response) => Right(response)
-      }
-    }
+    toEither(response)
   }
 
   override def post[Req, Res](
@@ -79,12 +76,7 @@ class HttpClientImpl(using
         .send(backend)
     )
 
-    response.map { x =>
-      x.body match {
-        case Left(error)     => Left(error.getMessage)
-        case Right(response) => Right(response)
-      }
-    }
+    toEither(response)
   }
 
   override def postFormData[Res](
@@ -105,13 +97,20 @@ class HttpClientImpl(using
         .send(backend)
     )
 
-    response.map { x =>
-      x.body match {
-        case Left(error)     => Left(error.getMessage)
-        case Right(response) => Right(response)
-      }
-    }
+    toEither(response)
   }
+
+  // A request that never got a response (connection refused, timeout, DNS) fails the Future;
+  // turn it into Left like any other error so callers only have to handle Either.
+  private def toEither[Res](
+      response: Future[Response[Either[ResponseException[String, Error], Res]]]
+  ): Future[Either[String, Res]] =
+    response
+      .map(_.body.left.map(_.getMessage))
+      .recover { case ex: Exception =>
+        val cause = Option(ex.getCause).map(c => s" (${c.getMessage})").getOrElse("")
+        Left(s"${ex.getClass.getSimpleName}: ${ex.getMessage}$cause")
+      }
 
   private def retryHttpCall[Res](
       f: => Future[Response[Either[ResponseException[String, Error], Res]]]
@@ -128,6 +127,6 @@ class HttpClientImpl(using
     given retry.Success[Response[Either[ResponseException[String, Error], Res]]] =
       retry.Success[Response[Either[ResponseException[String, Error], Res]]](successPolicy)
 
-    retry.Backoff(3, 1.second).apply(f)
+    retry.Backoff(3, retryDelay).apply(f)
   }
 }

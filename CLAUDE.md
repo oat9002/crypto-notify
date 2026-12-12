@@ -29,7 +29,8 @@ sbt "Docker / stage"                               # generate Dockerfile in targ
 
 Everything comes from `src/main/resources/application.conf`, populated by `CRYPTO_NOTIFY_*` env vars (see `.env.sample`). An optional, git-ignored `src/main/resources/application.local.conf` takes precedence over it (`ConfigurationImpl`).
 
-- **Required, or startup fails:** `app.port`, `app.apiKey`, and `satang.{apiKey,apiSecret,userId}`. In `Configuration.scala` these are plain `getString`/`getInt` calls.
+- **Required:** `app.port`, `app.apiKey`, and `satang.{apiKey,apiSecret,userId}`. In `Configuration.scala` these are plain `getString`/`getInt` calls inside `lazy val`s, so a missing value throws when it is first read: `app.*` at startup, `satang.*` on the first notify run.
+- **Blank values count as missing.** `ConfigurationImpl.nonBlank` treats an empty or whitespace-only value as not set: a blank required setting throws `ConfigException.BadValue` naming it, and a blank optional setting leaves its section `None`. Empty entries in `CRYPTO_NOTIFY_BITCOIN_ADDRESSES` are skipped.
 - **Optional:** every other section (telegram, binance, etherScan, terra, bitcoin, mackerel) is wrapped in `Try` and exposed as an `Option[...Config]`. A missing optional section silently disables that source.
 - **Cron expressions** live under `pekko.quartz.schedules`. Only `Notify` and `HealthCheck` are scheduled. The others exist only as named schedules in `SchedulerName`.
 
@@ -37,22 +38,33 @@ Everything comes from `src/main/resources/application.conf`, populated by `CRYPT
 
 **Wiring.** The app uses Scala 3 `given`/`using` throughout, not a DI framework (a `macWire` version is defined in `Dependencies.scala` but the library isn't a dependency). `di/DependencySetup.scala` builds every service as a `given`, and constructors take their dependencies as `using` parameters. To add a service, create a `trait` plus `Impl`, add a `given` in `DependencySetup`, and request it with `using` wherever it's needed.
 
-**Startup (`Boot.scala`).** There are two actor systems: `ActorSystem[Nothing]` for HTTP and services, and `ActorSystem[Command]` whose guardian is `actors.Scheduler`. When `app.useScheduler` is true, `ExecutorProcessorImpl` registers Quartz jobs that send `NotifyTask` / `HealthCheckTask` messages to the Scheduler actor, which calls the matching processor. The health-check job is scheduled only when `mackerel.enabled` is true.
+**Startup (`Boot.scala`).** There are two actor systems: `ActorSystem[Nothing]` for HTTP and services, and `ActorSystem[Command]` whose guardian is `actors.Scheduler`. The scheduler catches exceptions a processor throws before returning its `Future`, since one escaping `onMessage` would stop the actor and every later scheduled task. When `app.useScheduler` is true, `ExecutorProcessorImpl` registers Quartz jobs that send `NotifyTask` / `HealthCheckTask` messages to the Scheduler actor, which calls the matching processor. The health-check job is scheduled only when `mackerel.enabled` is true.
 
 **Request flow.** `controllers` (pekko-http routes) → `processors` (`run(): Future[Boolean]`) → `services`.
 - `GET /` and `GET /healthCheck` are unauthenticated.
-- `GET /notify` requires an `apiKey` header that matches `app.apiKey`, and has a 3-minute timeout. It runs the same `NotifyProcessor` as the cron job.
+- `GET /notify` requires a non-empty `apiKey` header that matches `app.apiKey`, and has a 3-minute timeout. It runs the same `NotifyProcessor` as the cron job.
 
 **Balance aggregation (`services/user/UserService.scala`).** This is where the core logic lives. It starts all source calls in parallel, merges balances by lowercase symbol, and prices each symbol in THB using this fallback chain:
 1. Satang `<sym>_thb`
 2. Binance `<sym>usdt` × Satang `usdt_thb`
 3. Binance `<sym>btc` × Satang `btc_thb`
 
-`wbeth` is a special case. Each source service returns `Future[Option[...]]`, and a failed source becomes `None`/zero rather than failing the whole message. The message formatting is switched by `MessageProvider` (Telegram gets HTML `<b>` tags).
+`wbeth` is a special case. Each source service returns `Future[Option[...]]`, and a failed source becomes `None`/zero rather than failing the whole message. `HttpClient` turns connection failures into `Left` after its retries, so services only handle `Either`. The message formatting is switched by `MessageProvider` (Telegram gets HTML `<b>` tags).
 
 **Outbound HTTP.** Every REST call goes through `commons/HttpClient` (sttp3 on the pekko-http backend, circe decoding, `softwaremill.retry`). Models for each API are in `models/<source>/`.
 
 **Smart contracts.** `src/main/scala/contracts/pancake/*.java` are **web3j-generated wrappers** (Java files in the Scala source tree), used by `PancakeService` with read-only dummy credentials against `Constant.bscRpcUrl`. Regenerate them with the web3j codegen; don't hand-edit them. They are tied to the web3j 4.x API, so a web3j major upgrade means regenerating them.
+
+## Tests
+
+Specs live under `src/test/scala`, mirroring the main packages. Shared test doubles are in `testutils/`:
+- `ServiceSpec`: base class with an `ActorTestKit`, the `ActorSystem[Nothing]` and `ExecutionContext` givens, and `ScalaFutures`/`LoneElement`.
+- `StubHttpClient`: answers GET/POST by URL with JSON that goes through the real circe decoders, and records each request.
+- `RecordingNotificationService` + `TestLogger`: capture what `Logger` would send to Telegram (`errors`, `warnings`).
+- `TestConfiguration`: builds a `Configuration` with only the sections a test needs.
+- `FakeBscNode`: a JSON-RPC node for `PancakeService` that ABI-encodes `eth_call` results.
+
+`ConfigurationImpl` takes a `Config`, `HttpClientImpl` an optional sttp backend and retry delay, and `PancakeServiceImpl` a `Web3jService`; each defaults to the production value. Don't use Pekko's `ScalaTestWithActorTestKit`: it is built against Scala 2.13 ScalaTest and fails at runtime with the Scala 3 one.
 
 ## Dependencies
 

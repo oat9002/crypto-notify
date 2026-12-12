@@ -79,6 +79,21 @@ class NotifyControllerSpec extends AnyWordSpec with Matchers with ScalatestRoute
       }
     }
 
+    "reject an empty apiKey header, even if the configured key is blank" in {
+      val processor = StubProcessor(Future.successful(true))
+      val route = Route.seal(
+        NotifyController(using processor, TestConfiguration(apiKey = ""))(using
+          system.toTyped,
+          executor
+        ).route
+      )
+
+      Get("/notify") ~> RawHeader("apiKey", "") ~> route ~> check {
+        status shouldBe StatusCodes.Unauthorized
+      }
+      processor.calls.get shouldBe 0
+    }
+
     "return 400 and not run the processor when the apiKey header is missing" in {
       val processor = StubProcessor(Future.successful(true))
 

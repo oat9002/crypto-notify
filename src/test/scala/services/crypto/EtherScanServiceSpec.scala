@@ -103,5 +103,13 @@ class EtherScanServiceSpec extends ServiceSpec {
       service.getTokenBalance(cake, address).futureValue shouldBe None
       notifications.errors.loneElement should include("Max rate limit reached")
     }
+
+    "return None and report the error when the request fails" in {
+      val notifications = RecordingNotificationService()
+      val (service, _) = etherScanService(_ => Left("timeout"), notifications)
+
+      service.getTokenBalance(cake, address).futureValue shouldBe None
+      notifications.errors.loneElement should include("timeout")
+    }
   }
 }
