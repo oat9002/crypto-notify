@@ -1,7 +1,6 @@
 package controllers
 
 import commons.Configuration
-import models.configuration.*
 import org.apache.pekko.actor.typed.scaladsl.adapter.*
 import org.apache.pekko.http.scaladsl.model.StatusCodes
 import org.apache.pekko.http.scaladsl.model.headers.RawHeader
@@ -10,6 +9,7 @@ import org.apache.pekko.http.scaladsl.testkit.ScalatestRouteTest
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
 import processors.NotifyProcessor
+import testutils.TestConfiguration
 
 import java.util.concurrent.atomic.AtomicInteger
 import scala.concurrent.Future
@@ -17,17 +17,7 @@ import scala.concurrent.Future
 class NotifyControllerSpec extends AnyWordSpec with Matchers with ScalatestRouteTest {
   private val validKey = "secret-key"
 
-  private val configuration: Configuration = new Configuration {
-    lazy val appConfig: AppConfig = AppConfig(8080, Mode.development, false, validKey)
-    lazy val telegramConfig: Option[TelegramConfig] = None
-    lazy val satangConfig: SatangConfig = SatangConfig("key", "secret", "1")
-    lazy val pekkoConfig: PekkoConfig = PekkoConfig(Quartz("Asia/Bangkok", Map.empty))
-    lazy val etherScanConfig: Option[EtherScanConfig] = None
-    lazy val mackerelConfig: Option[MackerelConfig] = None
-    lazy val binanceConfig: Option[BinanceConfig] = None
-    lazy val terraConfig: Option[TerraConfig] = None
-    lazy val bitcoinConfig: Option[BitcoinConfig] = None
-  }
+  private val configuration: Configuration = TestConfiguration(apiKey = validKey)
 
   private class StubProcessor(result: => Future[Boolean]) extends NotifyProcessor {
     val calls = AtomicInteger(0)

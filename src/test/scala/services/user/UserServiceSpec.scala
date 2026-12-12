@@ -40,7 +40,6 @@ class UserServiceSpec extends AnyWordSpec with Matchers with ScalaFutures with B
   private def satangUser(wallets: (String, BigDecimal)*): User =
     User(1, "user@example.com", "level_2", wallets.map((k, v) => k -> Wallet(None, v)).toMap)
 
-  /** Builds a UserService whose sources return the given values. */
   private def userService(
       satangUser: Option[User] = None,
       satangPrices: Option[List[SatangTicker]] = None,

@@ -4,7 +4,7 @@ import org.apache.pekko.actor.typed.ActorSystem
 import commons.{Constant, Logger}
 import contracts.pancake.{CakePool, VeCakePool}
 import org.web3j.crypto.Credentials
-import org.web3j.protocol.Web3j
+import org.web3j.protocol.{Web3j, Web3jService}
 import org.web3j.protocol.http.HttpService
 import org.web3j.tx.gas.DefaultGasProvider
 
@@ -17,15 +17,14 @@ trait PancakeService {
   def getPancakeStakeBalance(address: String): Future[Option[BigDecimal]]
 }
 
-class PancakeServiceImpl(using
+class PancakeServiceImpl(rpc: Web3jService = new HttpService(Constant.bscRpcUrl))(using
     system: ActorSystem[Nothing],
     context: ExecutionContext,
     logger: Logger
 ) extends PancakeService {
   private val gasProvider = new DefaultGasProvider()
   private val defaultCredential = Credentials.create("0")
-  private lazy val web3j: Web3j =
-    Web3j.build(new HttpService(Constant.bscRpcUrl))
+  private lazy val web3j: Web3j = Web3j.build(rpc)
   private lazy val cakePool: CakePool = CakePool.load(
     Constant.cakePoolContractAddress,
     web3j,
@@ -77,6 +76,9 @@ class PancakeServiceImpl(using
           None
       }
     }
+  }.recover { case exception =>
+    logger.error("cannot get pancake stake balance", exception)
+    None
   }
 
   private def getCakeBalanceFromVeCakePool(address: String): Future[Option[BigDecimal]] = {
@@ -90,9 +92,12 @@ class PancakeServiceImpl(using
       } match {
         case Success(value) => Some(value)
         case Failure(exception) =>
-          logger.equals("cannot get cake from veCakePool", exception)
+          logger.error("cannot get cake from veCakePool", exception)
           None
       }
     }
+  }.recover { case exception =>
+    logger.error("cannot get cake from veCakePool", exception)
+    None
   }
 }
