@@ -17,12 +17,7 @@ trait Configuration {
   lazy val bitcoinConfig: Option[BitcoinConfig]
 }
 
-class ConfigurationImpl extends Configuration {
-  private val conf: Config = {
-    val baseConfig = ConfigFactory.load()
-
-    ConfigFactory.load("application.local").withFallback(baseConfig)
-  }
+class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configuration {
   private val appSection = conf.getConfig("app")
   private val satangSection = conf.getConfig("satang")
   private val pekkoSection = conf.getConfig("pekko")
@@ -129,4 +124,9 @@ class ConfigurationImpl extends Configuration {
     case Success(v) => Some(v)
     case _          => None
   }
+}
+
+object ConfigurationImpl {
+  def load(): Config =
+    ConfigFactory.load("application.local").withFallback(ConfigFactory.load())
 }
