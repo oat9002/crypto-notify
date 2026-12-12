@@ -9,7 +9,13 @@ object Utxo {
   given Decoder[Utxo] = deriveDecoder[Utxo]
 }
 
-case class Status(confirmed: Boolean, blockHeight: Long, blockHash: String, blockTime: Long)
+// Blockstream only sends the block fields once the transaction is confirmed
+case class Status(
+    confirmed: Boolean,
+    blockHeight: Option[Long],
+    blockHash: Option[String],
+    blockTime: Option[Long]
+)
 object Status {
   given Encoder[Status] =
     Encoder.forProduct4("confirmed", "block_height", "block_hash", "block_time")(b =>
