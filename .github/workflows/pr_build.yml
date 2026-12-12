@@ -78,5 +78,5 @@ jobs:
         java-version: '25'
         cache: sbt
     - uses: sbt/setup-sbt@v1
-    - name: Test
-      run: sbt test
+    - name: Test with coverage floor
+      run: sbt clean coverage test coverageReport
