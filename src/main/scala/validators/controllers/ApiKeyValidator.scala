@@ -11,7 +11,7 @@ trait ApiKeyValidator extends Directives with BaseValidator {
     headerValueByName("apiKey").flatMap { apiKey =>
       // Constant-time comparison so response timing does not leak the key
       if (
-        MessageDigest.isEqual(
+        apiKey.nonEmpty && MessageDigest.isEqual(
           configuration.appConfig.apiKey.getBytes(UTF_8),
           apiKey.getBytes(UTF_8)
         )

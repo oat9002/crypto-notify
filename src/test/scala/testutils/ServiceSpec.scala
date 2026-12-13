@@ -16,7 +16,7 @@ abstract class ServiceSpec
     with ScalaFutures
     with BeforeAndAfterAll
     with LoneElement {
-  private val testKit = ActorTestKit()
+  protected val testKit: ActorTestKit = ActorTestKit()
   protected given ActorSystem[Nothing] = testKit.system
   protected given ExecutionContext = testKit.system.executionContext
   override given patienceConfig: PatienceConfig = PatienceConfig(timeout = Span(5, Seconds))
