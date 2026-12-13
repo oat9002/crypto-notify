@@ -180,11 +180,11 @@ class ConfigurationSpec extends AnyWordSpec with Matchers {
   }
 
   "A required setting" should {
-    "fail, naming the setting, when the app API key is blank" in {
+    "fail, naming the section and the setting, when the app API key is blank" in {
       val error = the[ConfigException.BadValue] thrownBy
         withEnv(required + ("CRYPTO_NOTIFY_API_KEY" -> "")).appConfig
 
-      error.getMessage should include("app.apiKey")
+      error.getMessage should (include("'app'") and include("'apiKey'") and include("blank"))
     }
 
     "fail when a Satang setting is blank" in {
@@ -204,20 +204,26 @@ class ConfigurationSpec extends AnyWordSpec with Matchers {
         withEnv(required + ("CRYPTO_NOTIFY_NOTIFY_CRON" -> "")).pekkoConfig
     }
 
-    "fail when the port is missing" in {
-      a[ConfigException.Missing] should be thrownBy withEnv(
-        required - "CRYPTO_NOTIFY_PORT"
-      ).appConfig
+    "fail, naming the section and the setting, when the port is missing" in {
+      val error = the[ConfigException.BadValue] thrownBy
+        withEnv(required - "CRYPTO_NOTIFY_PORT").appConfig
+
+      error.getMessage should (include("'app'") and include("'port'"))
+      error.getCause shouldBe a[ConfigException.Missing]
     }
 
     "fail when the port isn't a number" in {
-      a[ConfigException.WrongType] should be thrownBy
+      val error = the[ConfigException.BadValue] thrownBy
         withEnv(required + ("CRYPTO_NOTIFY_PORT" -> "eighty")).appConfig
+
+      error.getCause shouldBe a[ConfigException.WrongType]
     }
 
-    "fail when a Satang setting is missing" in {
-      a[ConfigException.Missing] should be thrownBy
+    "fail, naming the section and the setting, when a Satang setting is missing" in {
+      val error = the[ConfigException.BadValue] thrownBy
         withEnv(required - "CRYPTO_NOTIFY_SATANG_API_SECRET").satangConfig
+
+      error.getMessage should (include("'satang'") and include("'apiSecret'"))
     }
   }
 

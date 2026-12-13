@@ -29,10 +29,12 @@ sbt "Docker / stage"                               # generate Dockerfile in targ
 
 Everything comes from `src/main/resources/application.conf`, populated by `CRYPTO_NOTIFY_*` env vars (see `.env.sample`). An optional, git-ignored `src/main/resources/application.local.conf` takes precedence over it (`ConfigurationImpl`).
 
-- **Required:** `app.port`, `app.apiKey`, and `satang.{apiKey,apiSecret,userId}`. In `Configuration.scala` these are plain `getString`/`getInt` calls inside `lazy val`s, so a missing value throws when it is first read: `app.*` at startup, `satang.*` on the first notify run.
-- **Blank values count as missing.** `ConfigurationImpl.nonBlank` treats an empty or whitespace-only value as not set: a blank required setting throws `ConfigException.BadValue` naming it, and a blank optional setting leaves its section `None`. Empty entries in `CRYPTO_NOTIFY_BITCOIN_ADDRESSES` are skipped.
-- **Optional:** every other section (telegram, binance, etherScan, terra, bitcoin, mackerel) is wrapped in `Try` and exposed as an `Option[...Config]`. A missing optional section silently disables that source.
-- **Cron expressions** live under `pekko.quartz.schedules`. Only `Notify` and `HealthCheck` are scheduled. The others exist only as named schedules in `SchedulerName`.
+Each section is parsed by its own config class: `models/configuration/<Name>Config.scala` has a companion `from(section: Config)` that reads that section's keys. `ConfigurationImpl` only picks the section and calls it, through `required("app")(AppConfig.from)` or `optional("binance")(BinanceConfig.from)`. To add a section, add a config case class with a `from`, a field to the `Configuration` trait, and one line in `ConfigurationImpl`.
+
+- **Required:** `app`, `satang` and `pekko`. `required` wraps any error in a `ConfigException.BadValue` naming the section, so a bad or missing setting reads like `Invalid value at 'app': ... 'port' ...`. The fields are `lazy val`s, so `app` fails at startup and `satang` on the first notify run.
+- **Optional:** every other section (telegram, binance, etherScan, terra, bitcoin, mackerel). `optional` turns any error into `None`, which silently disables that source.
+- **Blank values count as missing.** `nonBlankString` (in `models/configuration/ConfigReaders.scala`) treats an empty or whitespace-only value as not set: a blank required setting fails, and a blank optional setting leaves its section `None`. Empty entries in `CRYPTO_NOTIFY_BITCOIN_ADDRESSES` are skipped.
+- **Cron expressions** live under `pekko.quartz.schedules`, and every schedule there is read. Only `Notify` and `HealthCheck` are scheduled. The others exist only as named schedules in `SchedulerName`.
 
 ## Architecture
 
