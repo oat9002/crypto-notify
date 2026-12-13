@@ -12,18 +12,19 @@ A source is anything that returns balances which `UserService` merges into the m
 - Amounts are `BigDecimal`, never `Double`. Parse string amounts with `BigDecimal(str)`.
 
 ## 2. Config (only if the source needs keys or addresses)
-- `models/configuration/<Source>Config.scala`: a plain case class.
+- `models/configuration/<Source>Config.scala`: a case class with a companion `from(config: Config)` that reads the section's keys, like `TerraConfig`. Read strings with `config.nonBlankString("key")` (from `ConfigReaders.scala`) so a blank env var counts as not set.
 - `commons/Configuration.scala`:
   - add `lazy val <source>Config: Option[<Source>Config]` to the trait
-  - in `ConfigurationImpl`, add `conf.getConfig("<source>")` and a `Try(...) match { case Success(v) => Some(v); case _ => None }` block, like `terraConfig`
-  - new sources are **optional**. Never add a plain `getString` that makes startup fail when the env var is missing.
+  - in `ConfigurationImpl`, add one line: `lazy val <source>Config: Option[<Source>Config] = optional("<source>")(<Source>Config.from)`
+  - new sources are **optional**. Never use `required(...)`, which makes startup or the first notify fail when the env var is missing.
 - `src/main/resources/application.conf`: a `<source> { key = ${?CRYPTO_NOTIFY_<SOURCE>_<KEY>} }` section.
 - `.env.sample`: add each `CRYPTO_NOTIFY_*` var with `# optional`.
-- `src/test/scala/testutils/TestDoubles.scala`: add the field to `TestConfiguration` (default `None`), or every spec stops compiling.
+- `src/test/scala/testutils/TestDoubles.scala`: add a `<source>: Option[<Source>Config] = None` parameter to `TestConfiguration` and pass it to the new field, or every spec stops compiling.
+- Tests: add the section to `src/test/scala/models/configuration/ConfigSectionsSpec.scala` (reads it, blank value fails) and to `src/test/scala/commons/ConfigurationSpec.scala` (missing section gives `None`).
 
 ## 3. Service (`src/main/scala/services/crypto/<Source>Service.scala`)
 - `trait <Source>Service` plus `class <Source>ServiceImpl(using configuration: Configuration, httpClient: HttpClient, logger: Logger)(using system: ActorSystem[Nothing], context: ExecutionContext)`.
-- Use the URL constant in `commons/Constant.scala`. All REST goes through `HttpClient`; don't create another client.
+- Use the URL constant in `commons/Constant.scala`. All REST goes through `HttpClient`; don't create another client. `HttpClient` already turns connection failures into `Left` after its retries, so the service maps `Either`.
 - Return `Future[Option[List[CryptoBalance]]]` (or `Future[Option[BigDecimal]]` for one coin).
 - **Failure contract:** an HTTP error, decoding error or thrown exception must become `logger.error(...)` and `None`. The returned Future must never fail. Add `.recover { case ex => logger.error(...); None }` where an exception can escape (see `PancakeService`, `BitcoinService`).
 - Symbols are lowercase (`"btc"`, not `"BTC"`), so they merge with the other sources.

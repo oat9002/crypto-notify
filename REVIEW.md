@@ -9,7 +9,7 @@ The `code-reviewer` agent (run through `/review-changes`) and human reviewers bo
 - **Money.** Amounts and prices are `BigDecimal`. No `Double`/`Float`, and no `toDouble` along the way. THB values are rounded once, at the end, with `setScale(2, HALF_UP)`.
 - **Symbols.** Merged and looked up in lowercase. A source that returns `"BTC"` won't merge with `"btc"` or find its price.
 - **Pricing fallback** stays Satang `<sym>_thb` → Binance `<sym>usdt` × `usdt_thb` → Binance `<sym>btc` × `btc_thb`. `wbeth` and `luna_thb` are the only special cases. A coin with no price shows at 0 baht rather than disappearing.
-- **Config.** New sections are optional (`Try` → `Option`). Only `app.*` and `satang.*` may make startup fail. A new field in the `Configuration` trait must also be added to `TestConfiguration`.
+- **Config.** New sections are read by a `<Name>Config.from(config)` and registered with `optional(...)`, so a missing section gives `None`. Only `app`, `satang` and `pekko` use `required(...)`. String settings use `nonBlankString`, so a blank env var counts as missing. A new field in the `Configuration` trait must also be added to `TestConfiguration`.
 - **Wiring.** A new service needs its `given` in `DependencySetup`. Watch the order: a `given` that is used before its definition in the class body is `null` at runtime.
 - **Tests.** Behavior changes come with tests. Bug fixes come with a test that fails without the fix. Flag deleted, `ignore`d or loosened assertions.
 
