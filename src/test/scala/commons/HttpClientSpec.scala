@@ -16,7 +16,6 @@ import scala.jdk.CollectionConverters.*
 class HttpClientSpec extends ServiceSpec {
   private val url = "https://api.example.com/resource"
 
-  /** A client whose backend answers the n-th request (from 0) with `respond(n)`. */
   private def client(respond: Int => Future[Response[String]]) = {
     val attempts = AtomicInteger(0)
     val requests = ConcurrentLinkedQueue[Request[?, ?]]()

@@ -100,8 +100,6 @@ class HttpClientImpl(
     toEither(response)
   }
 
-  // A request that never got a response (connection refused, timeout, DNS) fails the Future;
-  // turn it into Left like any other error so callers only have to handle Either.
   private def toEither[Res](
       response: Future[Response[Either[ResponseException[String, Error], Res]]]
   ): Future[Either[String, Res]] =

@@ -22,7 +22,6 @@ class Scheduler(using notifyProcessor: NotifyProcessor, healthCheckProcessor: He
     this
   }
 
-  // An exception thrown here would stop the actor, and with it every later scheduled task
   private def run(name: String, processor: BaseProcessor): Unit =
     try processor.run()
     catch case NonFatal(ex) => logger.error(s"$name task failed to start", ex)

@@ -16,14 +16,10 @@ class ConfigurationSpec extends AnyWordSpec with Matchers {
     "CRYPTO_NOTIFY_SATANG_API_USER_ID" -> "42"
   )
 
-  /** Loads the real application.conf as if these were the only environment variables set. */
   private def withEnv(env: Map[String, String]): Configuration = {
     ConfigurationImpl(load(ConfigFactory.empty(), env))
   }
 
-  /** `${?VAR}` substitutions look the variable up from the root of the config, so putting `env` at
-    * the root stands in for the environment.
-    */
   private def load(overrides: Config, env: Map[String, String]): Config =
     overrides
       .withFallback(ConfigFactory.parseResources("application.conf"))

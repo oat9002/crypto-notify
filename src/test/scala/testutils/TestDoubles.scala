@@ -25,10 +25,6 @@ final case class Request(url: String, headers: Map[String, String]) {
 
 final case class PostRequest(url: String, body: Json, headers: Map[String, String])
 
-/** Answers GET and POST requests with the JSON (Right) or error (Left) that `respond` and
-  * `respondPost` return. The JSON goes through the real circe decoder, the way HttpClientImpl
-  * decodes responses.
-  */
 class StubHttpClient(
     respond: String => Either[String, String],
     respondPost: String => Either[String, String] = url => Left(s"unexpected POST $url")
