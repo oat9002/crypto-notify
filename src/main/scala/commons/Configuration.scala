@@ -28,7 +28,6 @@ class ConfigurationImpl(conf: Config = ConfigurationImpl.load()) extends Configu
   lazy val terraConfig: Option[TerraConfig] = optional("terra")(TerraConfig.from)
   lazy val bitcoinConfig: Option[BitcoinConfig] = optional("bitcoin")(BitcoinConfig.from)
 
-  // A section only knows its own keys, so name the section in the error
   private def required[T](section: String)(from: Config => T): T =
     try from(conf.getConfig(section))
     catch case ex: ConfigException => throw ConfigException.BadValue(section, ex.getMessage, ex)
