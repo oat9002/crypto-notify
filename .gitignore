@@ -36,3 +36,5 @@ classes/
 
 .env
 src/main/resources/application.local.conf
+# Python bytecode (Claude Code hooks)
+__pycache__/
