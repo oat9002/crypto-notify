@@ -5,26 +5,27 @@ set -euo pipefail
 
 input=$(cat)
 tool=$(jq -r '.tool_name // ""' <<<"$input")
-file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // ""' <<<"$input")
+file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // .tool_input.path // ""' <<<"$input")
 [[ -z "$file" ]] && exit 0
 
 root="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 rel="${file#"$root"/}"
+name="${file##*/}"
 
 block() {
   echo "Blocked by .claude/hooks/protect-files.sh: $1" >&2
   exit 2
 }
 
-# Secrets: never read or write them.
-case "$rel" in
-  .env | */.env | .env.local | .env.*.local | src/main/resources/application.local.conf)
+# Secrets: never read, search or write them, wherever they are (worktrees, absolute paths).
+case "$name" in
+  .env | .env.local | .env.*.local | application.local.conf)
     block "$rel holds real API keys. Use .env.sample or application.conf to see which settings exist."
     ;;
 esac
 
 # The rest only applies to writes.
-[[ "$tool" == "Read" ]] && exit 0
+[[ "$tool" == "Read" || "$tool" == "Grep" ]] && exit 0
 
 case "$rel" in
   src/main/scala/contracts/pancake/*.java)

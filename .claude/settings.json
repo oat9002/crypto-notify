@@ -4,7 +4,6 @@
     "allow": [
       "Bash(sbt compile)",
       "Bash(sbt test)",
-      "Bash(sbt \"testOnly *)",
       "Bash(sbt scalafmtAll)",
       "Bash(sbt scalafmtCheckAll)",
       "Bash(sbt clean coverage test coverageReport)",
@@ -14,7 +13,11 @@
       "Bash(git log *)",
       "Bash(scripts/smoke-test.sh)",
       "Bash(scripts/smoke-test.sh --no-stage)",
-      "Bash(sbt -batch *)"
+      "Bash(sbt \"testOnly *\")",
+      "Bash(sbt -batch test)",
+      "Bash(sbt -batch scalafmtCheckAll)",
+      "Bash(sbt -batch stage)",
+      "Bash(sbt -batch clean)"
     ],
     "deny": [
       "Read(./.env)",
@@ -26,7 +29,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit",
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Grep",
         "hooks": [
           {
             "type": "command",
