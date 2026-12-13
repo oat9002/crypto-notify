@@ -20,6 +20,6 @@ All versions are in `project/Dependencies.scala`; plugins in `project/plugins.sb
 1. Change one group at a time (e.g. Pekko, then circe, then web3j), so a failure points at one cause.
 2. `sbt compile` and `sbt test` after each group.
 3. To check what actually resolves: `sbt "evicted"` and `sbt "dependencyTree"` (`dependencyTree` is built in; `whatDependsOn` needs `addDependencyTreePlugin` in `project/plugins.sbt`).
-4. For a CVE: find which top-level dependency brings the vulnerable artifact, prefer upgrading that, and only add a pin to `securityOverrides` with a comment when no upstream fix exists.
+4. For a CVE: find which top-level dependency brings the vulnerable artifact, prefer upgrading that, and only add a pin to `securityOverrides` when no upstream fix exists. Explain the pin (CVE id, which dependency pulls it in) in the commit message and PR description, not in a code comment.
 5. Run the `verifier` agent: compile and tests aren't enough for Pekko or sttp upgrades, because routing and the HTTP backend are only exercised at runtime.
 6. In the PR description, list each version change and why.

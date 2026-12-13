@@ -81,6 +81,7 @@ Specs live under `src/test/scala`, mirroring the main packages. Shared test doub
 ## How to work here
 
 - **Bigger changes:** if a change touches more than a couple of files or adds a source, start in plan mode. The plan names the files that change, the order of work, the risks, and the tests that prove it. For a large feature, commit it as `docs/changes/<name>/plan.md` and keep it in sync when the implementation diverges.
+- **No comments in code.** Don't add comments to Scala code (a hook enforces it). Make names say what the code does, and put the why in the commit message or PR description.
 - **Bug fixes:** write a test that reproduces the bug and see it fail for the expected reason. Then fix the code without changing that test.
 - **Definition of done.** Don't call a change finished until all of these hold, and paste the evidence:
   1. `sbt scalafmtAll` leaves no diff.
@@ -103,6 +104,7 @@ Add a line here when the same mistake happens twice.
 - **Hooks** (`settings.json`):
   - `protect-files.sh` blocks reading or writing `.env` and `application.local.conf`, and editing `version.sbt` or the generated `contracts/pancake/*.java`.
   - `protect-secrets-bash.sh` blocks shell commands that read those secret files.
+  - `no-new-comments.py` blocks edits that add comments to `.scala`/`.sbt` files. Existing comments may stay, move or be deleted; `// format: off|on` is allowed. Write self-explanatory code instead, and put the why in the commit message. Needs `python3`.
   - `format-scala.sh` runs scalafmt on each edited `.scala`/`.sbt` file. It needs the scalafmt CLI (`cs install scalafmt`); without it, run `sbt scalafmtAll` yourself.
 - **Skills:** `add-crypto-source`, `upgrade-dependencies`, `regenerate-web3j-wrappers`, and `/review-changes` (local code review against `REVIEW.md`).
 - **Agents:** `verifier` (format, tests and smoke test; reports, never fixes) and `code-reviewer` (read-only review against `REVIEW.md`).

@@ -26,6 +26,7 @@ The `code-reviewer` agent (run through `/review-changes`) and human reviewers bo
 - `version.sbt` and `src/main/scala/contracts/pancake/*.java` are not edited by hand.
 - User-facing message text stays in Thai, and Telegram formatting goes through `MessageProvider`.
 - Dependencies come in through `using`/`given`, not `new` inside services or globals.
+- No new comments in Scala code. Names, named values and small functions carry the meaning; the reasoning goes in the commit message or PR description. Flag added comments, and existing comments the change has made wrong.
 - `CLAUDE.md` is updated when a change alters the commands, config, architecture or a gotcha it documents. Flag statements in it that the change makes stale.
 
 ## Skip
