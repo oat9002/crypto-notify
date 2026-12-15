@@ -48,3 +48,6 @@ releaseIgnoreUntrackedFiles := true
 
 // Code coverage (sbt coverage test coverageReport). Generated web3j wrappers are excluded.
 coverageExcludedPackages := "contracts\\.pancake\\..*"
+coverageMinimumStmtTotal := 85
+coverageMinimumBranchTotal := 90
+coverageFailOnMinimum := true
